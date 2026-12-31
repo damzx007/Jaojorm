@@ -17,12 +17,12 @@ async function makeQR(){clearInterval(countdown);const d=await api('/api/member/
 $('refresh-qr').addEventListener('click',()=>makeQR().catch(e=>notice(e.message)));await makeQR();
 }else{
 const area=$('staff-area');const token=$('token'),form=$('award-form'),customer=$('customer-result');
-const supplied=new URL(location.href).searchParams.get('token');
+const scanned=new URL(location.href).searchParams.get('token'); if(scanned)sessionStorage.setItem('jaojorm.pendingScan',scanned); const supplied=scanned||sessionStorage.getItem('jaojorm.pendingScan');
 if(supplied){token.value=supplied;history.replaceState(null,'','/admin')}
 area.classList.remove('hidden');
 function value(){const v=token.value.trim();if(v.startsWith('http')){try{return new URL(v).searchParams.get('token')||''}catch{}}return v}
 $('lookup').addEventListener('click',async()=>{try{const d=await api('/api/admin/lookup?token='+encodeURIComponent(value()));customer.textContent='สมาชิก: '+d.name;customer.classList.remove('hidden');form.classList.remove('hidden')}catch(e){form.classList.add('hidden');notice(e.message)}});
-form.addEventListener('submit',async(e)=>{e.preventDefault();const button=$('award-button');button.disabled=true;try{const d=await api('/api/admin/award',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:value(),receiptId:$('receipt').value.trim(),points:Number($('points').value)})});customer.textContent='บันทึกสำเร็จ '+d.points+' แต้ม';form.classList.add('hidden');token.value='';}catch(err){notice(err.message)}finally{button.disabled=false}});
+form.addEventListener('submit',async(e)=>{e.preventDefault();const button=$('award-button');button.disabled=true;try{const d=await api('/api/admin/award',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:value(),receiptId:$('receipt').value.trim(),points:Number($('points').value)})});customer.textContent='บันทึกสำเร็จ '+d.points+' แต้ม';form.classList.add('hidden');token.value='';sessionStorage.removeItem('jaojorm.pendingScan');}catch(err){notice(err.message)}finally{button.disabled=false}});
 if(supplied)$('lookup').click();
 }
 }catch(e){notice(e.message)}
