@@ -2,6 +2,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import {Pool} from 'pg';
+import QRCode from 'qrcode';
 
 const env=process.env;
 const BASE=(env.BASE_URL||'').replace(/\/+$/,'');
@@ -97,7 +98,9 @@ async function handle(req,res){
  if(path==='/api/member/qr'&&req.method==='GET'){
    if(!s)return json(res,401,{error:'กรุณาเข้าสู่ระบบด้วย LINE'});
    const t=sign({typ:'member-qr',mid:s.mid,nonce:buf(crypto.randomBytes(20)),exp:Date.now()+90000},env.QR_SECRET);
-   return json(res,200,{token:t,scanUrl:BASE+'/admin?token='+encodeURIComponent(t),expiresIn:90});
+   const scanUrl=BASE+'/admin?token='+encodeURIComponent(t);
+   const qrDataUrl=await QRCode.toDataURL(scanUrl,{width:360,margin:2,errorCorrectionLevel:'M'});
+   return json(res,200,{token:t,scanUrl,qrDataUrl,expiresIn:90});
  }
  if(path==='/api/admin/lookup'&&req.method==='GET'){
    if(!adminAuth(req,res))return;
