@@ -2,7 +2,7 @@
  const el=document.getElementById('promo-month');if(!el)return;
  const now=new Date();
  const month=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',month:'long',year:'numeric'}).format(now);
- const key=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit'}).format(now).replace(/^(\d{4})-(\d{2})$/,'$1-$2');
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit'}).formatToParts(now); const year=parts.find(p=>p.type==='year')?.value; const mo=parts.find(p=>p.type==='month')?.value; const key=year+'-'+mo;
  el.textContent=month;
  const message=document.getElementById('promo-update-text');
  const items=document.getElementById('promo-approved-items');
