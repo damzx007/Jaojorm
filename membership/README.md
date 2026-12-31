@@ -6,11 +6,11 @@ Separate server-side LINE OAuth and point-ledger service; never award points fro
 - Set LINE Callback URL to https://<service-name>.onrender.com/auth/callback in LINE Developers.
 - Render Postgres DATABASE_URL (persistent database recommended; free Render Postgres expires after 30 days).
 - SESSION_SECRET (random >=32 characters) and QR_SECRET (different random >=32 characters).
-- ADMIN_LINE_IDS: comma-separated LINE OIDC 'sub' IDs of approved staff. Never add unknown IDs.
+- ADMIN_LINE_IDS: comma-separated LINE OIDC 'sub' IDs of approved staff. This is optional for initial member registration, but must be populated before staff can award points. After first staff LINE Login, visit `/api/my-line-subject` while authenticated to retrieve only your own LINE subject for staff provisioning; then set `ADMIN_LINE_IDS` in Render. Never add unknown IDs.
 - BASE_URL exact HTTPS URL for this service.
 
 ## Deploy
-Render Node web service, repository damzx007/Jaojorm, build command "cd membership && npm install --omit=dev", start command "cd membership && node server.mjs". Deploy without the above env variables is a **nonfunctional locked setup** (health/status only). Never use an ephemeral local DB to store real points.
+Render Node web service, repository damzx007/Jaojorm, build command "cd membership && npm install --omit=dev", start command "cd membership && node server.mjs". Deploy without BASE_URL, DATABASE_URL, LINE_CHANNEL_ID, LINE_CHANNEL_SECRET, SESSION_SECRET and QR_SECRET is a **nonfunctional locked setup** (health/status only). `ADMIN_LINE_IDS` is an additional requirement for staff issuance. Never use an ephemeral local DB to store real points.
 
 ## Security
 - Auth code flow with PKCE, state, ID token verification at LINE's verify endpoint.
@@ -26,3 +26,9 @@ Render Node web service, repository damzx007/Jaojorm, build command "cd membersh
 GET /health, /api/status, /auth/line, /auth/callback, /logout
 GET /member, /admin, /api/me, /api/member/qr, /api/admin/lookup?token=...
 POST /api/admin/award {token,points,receiptId}.
+
+## Business decisions to confirm before live launch
+- Define earning policy (e.g. points per visit or per bill amount) and redemption policy. Currently staff must enter approved points manually.
+- Confirm privacy notice and LINE profile/points data retention.
+- Configure reliable database backups, audit review, staff access removal, and abuse monitoring.
+- Approved monthly promotions live in `/promotions.json` on the static storefront and are shown only in the matching month.
