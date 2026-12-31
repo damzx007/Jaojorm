@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "timeZone": "Asia/Bangkok",
+  "instructions": "Add only business-approved offers for a specific YYYY-MM. Month heading changes automatically; prices never renew without approval.",
+  "approvedOffers": []
+}
