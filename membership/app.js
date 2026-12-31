@@ -21,6 +21,22 @@ const scanned=new URL(location.href).searchParams.get('token'); if(scanned)sessi
 if(supplied){token.value=supplied;history.replaceState(null,'','/admin')}
 area.classList.remove('hidden');
 function value(){const v=token.value.trim();if(v.startsWith('http')){try{return new URL(v).searchParams.get('token')||''}catch{}}return v}
+const cameraButton=$('start-camera'), video=$('scanner-video');let stream=null,scanTimer=null;
+function stopCamera(){if(scanTimer){clearInterval(scanTimer);scanTimer=null}if(stream){for(const t of stream.getTracks())t.stop();stream=null}video.classList.add('hidden');cameraButton.textContent='เปิดกล้องสแกน QR'}
+cameraButton.addEventListener('click',async()=>{
+ if(stream){stopCamera();return}
+ if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){notice('อุปกรณ์นี้ยังไม่รองรับการสแกนผ่านหน้าเว็บ กรุณาใช้แอปกล้องของโทรศัพท์สแกน QR แทน');return}
+ try{
+  const detector=new BarcodeDetector({formats:['qr_code']});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+  video.srcObject=stream;video.classList.remove('hidden');await video.play();cameraButton.textContent='ปิดกล้อง';
+  scanTimer=setInterval(async()=>{
+   if(!stream||video.readyState<2)return;
+   try{const results=await detector.detect(video);if(results.length){token.value=results[0].rawValue;stopCamera();$('lookup').click()}}catch{}
+  },350);
+ }catch(e){stopCamera();notice('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้องหรือใช้แอปกล้องในโทรศัพท์')}
+});
+window.addEventListener('pagehide',stopCamera);
 $('lookup').addEventListener('click',async()=>{try{const d=await api('/api/admin/lookup?token='+encodeURIComponent(value()));customer.textContent='สมาชิก: '+d.name;customer.classList.remove('hidden');form.classList.remove('hidden')}catch(e){form.classList.add('hidden');notice(e.message)}});
 form.addEventListener('submit',async(e)=>{e.preventDefault();const button=$('award-button');button.disabled=true;try{const d=await api('/api/admin/award',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:value(),receiptId:$('receipt').value.trim(),points:Number($('points').value)})});customer.textContent='บันทึกสำเร็จ '+d.points+' แต้ม';form.classList.add('hidden');token.value='';sessionStorage.removeItem('jaojorm.pendingScan');}catch(err){notice(err.message)}finally{button.disabled=false}});
 if(supplied)$('lookup').click();
