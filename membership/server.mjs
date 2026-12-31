@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 
 const env=process.env;
 const BASE=(env.BASE_URL||'').replace(/\/+$/,'');
-const required=['BASE_URL','DATABASE_URL','LINE_CHANNEL_ID','LINE_CHANNEL_SECRET','SESSION_SECRET','QR_SECRET','ADMIN_LINE_IDS'];
+const required=['BASE_URL','DATABASE_URL','LINE_CHANNEL_ID','LINE_CHANNEL_SECRET','SESSION_SECRET','QR_SECRET'];
 const missing=required.filter(k=>!env[k] || ((k==='SESSION_SECRET'||k==='QR_SECRET')&&env[k].length<32));
 const configured=missing.length===0 && BASE.startsWith('https://') && env.SESSION_SECRET!==env.QR_SECRET;
 const admins=new Set((env.ADMIN_LINE_IDS||'').split(',').map(s=>s.trim()).filter(Boolean));
@@ -53,7 +53,7 @@ async function handle(req,res){
  const u=new URL(req.url,'http://localhost');
  const path=u.pathname;
  if(path==='/health')return json(res,200,{ok:true,configured});
- if(path==='/api/status')return json(res,200,{available:configured,lineLogin:configured,points:configured,monthlyPromotions:'managed by storefront'});
+ if(path==='/api/status')return json(res,200,{available:configured,lineLogin:configured,points:configured,adminProvisioned:admins.size>0,monthlyPromotions:'managed by storefront'});
  if(path==='/'||path==='/member'||path==='/admin'){
    const page=path==='/admin'?'admin.html':'member.html';
    return send(res,200,await fs.readFile(new URL('./'+page,import.meta.url),'utf8'),'text/html; charset=utf-8');
@@ -94,6 +94,10 @@ async function handle(req,res){
    if(!s)return json(res,401,{error:'กรุณาเข้าสู่ระบบด้วย LINE'});
    const p=await db(),{rows}=await p.query('SELECT m.display_name, COALESCE(SUM(l.delta),0)::int AS balance FROM members m LEFT JOIN point_ledger l ON l.member_id=m.id WHERE m.id=$1 GROUP BY m.id',[s.mid]);
    return json(res,200,{name:rows[0]?.display_name||'สมาชิก',balance:rows[0]?.balance||0});
+ }
+ if(path==='/api/my-line-subject'&&req.method==='GET'){
+   if(!s)return json(res,401,{error:'กรุณาเข้าสู่ระบบด้วย LINE'});
+   return json(res,200,{lineSubject:s.sub,admin:admins.has(s.sub)});
  }
  if(path==='/api/member/qr'&&req.method==='GET'){
    if(!s)return json(res,401,{error:'กรุณาเข้าสู่ระบบด้วย LINE'});
